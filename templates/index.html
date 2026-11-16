@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VitalsEdge.ai — Hybrid AI Compliance & Clinical Handoff Engine</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --card-bg: #1e293b;
+            --border: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-blue: #38bdf8;
+            --accent-green: #22c55e;
+            --accent-amber: #f59e0b;
+            --accent-red: #ef4444;
+        }
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { margin: 0; background-color: var(--bg-dark); color: var(--text-main); line-height: 1.5; overflow-x: hidden; }
+        
+        /* Top Status Bar */
+        .topbar {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 24px; background: #020617; border-bottom: 1px solid var(--border);
+            flex-wrap: wrap; gap: 12px;
+        }
+        .brand { font-size: 1.25rem; font-weight: 700; color: var(--accent-blue); display: flex; align-items: center; gap: 10px; }
+        .badge { padding: 4px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 600; display: inline-block; }
+        .badge-cloud { background: rgba(56, 189, 248, 0.15); color: var(--accent-blue); border: 1px solid var(--accent-blue); }
+        .badge-edge { background: rgba(34, 197, 94, 0.15); color: var(--accent-green); border: 1px solid var(--accent-green); }
+        .badge-warn { background: rgba(245, 158, 11, 0.15); color: var(--accent-amber); border: 1px solid var(--accent-amber); }
+        .badge-danger { background: rgba(239, 68, 68, 0.15); color: var(--accent-red); border: 1px solid var(--accent-red); }
+
+        /* Navigation & Demo Bar */
+        .subbar {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 24px; background: var(--card-bg); border-bottom: 1px solid var(--border);
+            flex-wrap: wrap; gap: 12px;
+        }
+        .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+        .tab-btn {
+            background: transparent; color: var(--text-muted); border: 1px solid var(--border);
+            padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; transition: 0.2s;
+        }
+        .tab-btn.active { background: var(--accent-blue); color: #020617; border-color: var(--accent-blue); }
+        .btn-demo {
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: white; border: none;
+            padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer;
+        }
+
+        /* Layout & Containers — Locked to prevent horizontal blowout */
+        .container { max-width: 1280px; margin: 24px auto; padding: 0 24px; width: 100%; }
+        .tab-pane { display: none; }
+        .tab-pane.active { display: block; }
+        .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+        @media (max-width: 900px) { .grid-2 { grid-template-columns: minmax(0, 1fr); } }
+        .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 20px; min-width: 0; }
+        .card h3 { margin-top: 0; color: var(--accent-blue); font-size: 1.05rem; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+
+        /* Visual Dashboard Sub-Cards */
+        .visual-box { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-top: 12px; }
+        .pill-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; margin-bottom: 12px; }
+        .pill { background: #1e293b; border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; color: var(--text-main); }
+        .metric-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+        .metric-tile { background: #0f172a; border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; text-align: center; }
+        .metric-tile .val { font-size: 1.05rem; font-weight: 700; color: var(--accent-blue); }
+        .metric-tile .lbl { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; }
+
+        /* Collapsible Technical JSON Drawer */
+        details.json-drawer { margin-top: 12px; background: #020617; border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; }
+        details.json-drawer summary { cursor: pointer; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); user-select: none; }
+        details.json-drawer summary:hover { color: var(--accent-blue); }
+
+        /* Form Controls & Buttons */
+        textarea, input[type="text"], input[type="number"], input[type="time"] {
+            background: #0f172a; border: 1px solid var(--border); color: var(--text-main);
+            padding: 10px; border-radius: 6px; margin-bottom: 12px; font-family: monospace; font-size: 0.88rem; resize: vertical;
+        }
+        textarea, input[type="text"] { width: 100%; }
+        .btn {
+            background: var(--accent-blue); color: #020617; border: none; padding: 9px 16px;
+            border-radius: 6px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 0.88rem;
+        }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn-green { background: var(--accent-green); color: #020617; }
+        .btn-amber { background: var(--accent-amber); color: #020617; }
+        .btn-outline { background: transparent; color: var(--text-main); border: 1px solid var(--border); }
+
+        /* Tables & Code — Wrap long lines cleanly */
+        pre {
+            background: #0f172a; padding: 12px; border-radius: 6px;
+            white-space: pre-wrap; word-wrap: break-word; overflow-wrap: anywhere;
+            font-size: 0.78rem; border: 1px solid var(--border); margin: 8px 0 0 0; max-height: 260px; overflow-y: auto;
+        }
+        table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.86rem; table-layout: fixed; }
+        th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); word-wrap: break-word; vertical-align: middle; }
+        th { color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; }
+        
+        /* Toggle Switch */
+        .deadzone-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(245, 158, 11, 0.1); border: 1px solid var(--accent-amber);
+            padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="topbar">
+        <div class="brand">
+            <img src="/static/logo.jpg" alt="VitalsEdge Logo" style="height:34px; width:34px; object-fit:cover; object-position:center 32%; border-radius:8px; border:1px solid var(--accent-blue); box-shadow:0 0 10px rgba(56,189,248,0.35);">
+            VitalsEdge.ai <span style="font-size:0.8rem; color:var(--text-muted); font-weight:400;">Hybrid AI Compliance & Clinical Handoff Engine</span>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <span id="active-key-badge" class="badge badge-cloud">Active Key: MASTER-ADMIN</span>
+            <span id="inference-mode-badge" class="badge badge-cloud">☁️ CLOUD VERTEX AI (GEMINI 2.5 FLASH)</span>
+            <span id="telemetry-badge" class="badge badge-edge" style="display:none;">🔒 0 Bytes Sent to Cloud | 100% Local PII Scrubbing</span>
+        </div>
+    </div>
+
+    <div class="subbar">
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab(1)">Tab 1: Agency Command (Cloud)</button>
+            <button class="tab-btn" onclick="switchTab(2)">Tab 2: Rural Field Caregiver (Edge Nano)</button>
+            <button class="tab-btn" onclick="switchTab(3)">Tab 3: Family Peace-of-Mind Portal</button>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <button class="btn btn-outline" style="border-color:var(--accent-amber); color:var(--accent-amber); padding:8px 14px;" onclick="toggleFounderConsole()">👑 Founder SaaS Console (Tier 0)</button>
+            <button class="btn btn-outline" style="border-color:var(--accent-red); color:var(--accent-red); padding:8px 14px;" onclick="wipeAllDemoData()">🧹 Wipe All Data (Clean Slate)</button>
+            <button class="btn-demo" onclick="loadFullDemoScenario()">🚀 1-Click Load Rural WI CHF Demo Scenario</button>
+        </div>
+    </div>
+
+    <!-- TIER 0: FOUNDER SUPER-ADMIN SAAS CONSOLE DRAWER -->
+    <div id="founder-console-drawer" style="display:none; background:#020617; border-bottom:2px solid var(--accent-amber); padding:18px 24px;">
+        <div style="max-width:1280px; margin:0 auto;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+                <div>
+                    <span class="badge badge-warn">👑 TIER 0: MATRIX PROPERTY TECH LLC — MULTI-TENANT SAAS LICENSING ENGINE</span>
+                    <span style="font-size:0.82rem; color:var(--text-muted); margin-left:10px;">Mint & revoke Tier 1 Master Agency Keys (MASTER-XXXXXX) for B2B home care customers</span>
+                </div>
+                <button class="btn btn-outline" style="padding:4px 10px; font-size:0.75rem;" onclick="toggleFounderConsole()">✕ Close Console</button>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+                <input type="text" id="founder-agency-name" placeholder="Customer Agency Name (e.g. Badgerland Home Care LLC)" style="width:320px; margin:0; padding:7px 10px;">
+                <input type="text" id="founder-agency-seats" placeholder="Caregiver Seats (e.g. 25)" style="width:180px; margin:0; padding:7px 10px;">
+                <button class="btn btn-amber" onclick="mintAgencyTenantKey()">🔑 + Mint Tier 1 Master Agency License Key</button>
+                <button class="btn btn-outline" style="border-color:var(--accent-red); color:var(--accent-red);" onclick="wipeAllDemoData()">🧹 Factory Reset / Wipe All Demo Data</button>
+            </div>
+            <div id="founder-tenants-table"></div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- TAB 1: AGENCY COMMAND CENTER -->
+        <div id="tab-1" class="tab-pane active">
+            <!-- Multi-Patient Roster & Full Clinical Intake Onboarding -->
+            <div class="card" style="padding:14px 20px; border-color:var(--accent-blue);">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                        <span style="font-weight:700; color:var(--accent-blue);">🏥 Active Patient Roster (Firestore):</span>
+                        <select id="patient-selector" onchange="selectPatient(this.value)" style="background:#0f172a; color:var(--text-main); border:1px solid var(--border); padding:8px 12px; border-radius:6px; font-weight:600; min-width:260px;"></select>
+                    </div>
+                    <button class="btn btn-outline" style="border-color:var(--accent-green); color:var(--accent-green);" onclick="toggleIntakeDrawer()">➕ New Patient Clinical Intake & Mint Keys</button>
+                </div>
+
+                <!-- Expandable Full Patient Clinical Intake Form -->
+                <div id="patient-intake-drawer" style="display:none; margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">
+                    <div style="font-size:0.78rem; color:var(--accent-green); text-transform:uppercase; font-weight:700; margin-bottom:10px;">📋 New Patient Admission & Physician Order Intake</div>
+                    <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; margin-bottom:10px;">
+                        <input type="text" id="new-patient-name" placeholder="Full Name * (e.g. Arthur Pendelton)" style="margin:0;">
+                        <input type="text" id="new-patient-dob" placeholder="DOB / Age (e.g. 04/12/1948 • 78y)" style="margin:0;">
+                        <input type="text" id="new-patient-address" placeholder="Rural Home Address (e.g. 404 Acorn Trail)" style="margin:0;">
+                        <input type="text" id="new-patient-diagnosis" placeholder="Primary Diagnosis (e.g. CHF / Post-Op Hip)" style="margin:0;">
+                        <input type="text" id="new-patient-physician" placeholder="Ordering Physician (e.g. Dr. K. Patel, MD)" style="margin:0;">
+                        <input type="text" id="new-patient-goal" placeholder="Visit Goal (e.g. Maintain dry weight & mobility)" style="margin:0;">
+                    </div>
+                    <div style="display:flex; justify-content:flex-end; gap:8px;">
+                        <button class="btn btn-outline" onclick="toggleIntakeDrawer()">Cancel</button>
+                        <button class="btn btn-green" onclick="createNewPatient()">✅ Admit Patient to Firestore & Mint 3-Tier Keys</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <h3>1. Dynamic Plan of Care (POC) Ingestion & Quick-Stage Builder</h3>
+                    <p style="font-size:0.84rem; color:var(--text-muted); margin-top:0;">Paste unstructured clinical discharge text for Gemini 2.5 Flash extraction, or use the Quick-Add buttons on the right to customize rules in real time.</p>
+                    <textarea id="poc-input" rows="7" placeholder="Paste Plan of Care text..."></textarea>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+                        <button class="btn" onclick="ingestCarePlan()">📄 Extract & Merge Rulebook via Cloud Gemini</button>
+                        <button class="btn btn-outline" style="border-color:var(--accent-amber); color:var(--accent-amber);" onclick="draftCarePlanFromProfile()">✨ Draft Protocol from Diagnosis & Goal (RN Co-Pilot)</button>
+                    </div>
+
+                    <!-- Pre-Staged Quick-Add Builder Controls -->
+                    <div class="visual-box">
+                        <div style="font-size:0.78rem; color:var(--accent-blue); text-transform:uppercase; font-weight:700; margin-bottom:8px;">⚡ Quick-Add Custom Rule to Active Patient (Instant Sync to Tab 2)</div>
+                        <div style="display:flex; gap:6px; margin-bottom:8px;">
+                            <input type="text" id="custom-adl-input" placeholder="e.g., Check surgical incision or 10-min arm exercises" style="margin:0; padding:6px 10px;">
+                            <button class="btn btn-outline" onclick="addCustomADL()">+ Add Task/Check</button>
+                        </div>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+                            <button class="btn btn-outline" style="font-size:0.74rem; padding:4px 8px;" onclick="quickAddADL('Pulse oximetry SpO2 check')">+ Pulse Ox Check</button>
+                            <button class="btn btn-outline" style="font-size:0.74rem; padding:4px 8px;" onclick="quickAddADL('15-min seated physical therapy')">+ 15m Seated PT</button>
+                            <button class="btn btn-outline" style="font-size:0.74rem; padding:4px 8px;" onclick="quickAddADL('Fluid intake restriction log')">+ Fluid Log</button>
+                        </div>
+                        <div style="display:flex; gap:6px;">
+                            <input type="text" id="custom-med-name" placeholder="Med Name (e.g. Metoprolol)" style="margin:0; padding:6px 10px; width:55%;">
+                            <input type="text" id="custom-med-dose" placeholder="mg (e.g. 25)" style="margin:0; padding:6px 10px; width:25%;">
+                            <button class="btn btn-outline" onclick="addCustomMed()">+ Add Med</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>2. Cryptographic 3-Tier Key Minting & Active Rulebook</h3>
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                        <button class="btn btn-outline" onclick="mintKeys()">🔑 Rotate / Mint Keys</button>
+                        <div id="minted-keys-display" style="font-family:monospace; font-size:0.78rem;">
+                            Master: <span id="key-master" style="color:var(--accent-blue);">--</span> |
+                            Caregiver: <span id="key-cg" style="color:var(--accent-green);">--</span> |
+                            Family: <span id="key-fam" style="color:var(--accent-amber);">--</span>
+                        </div>
+                    </div>
+
+                    <!-- Caregiver Dispatch & EVV Shift Assignment -->
+                    <div class="visual-box" style="margin-top:12px; border-color:var(--accent-green);">
+                        <div style="font-size:0.78rem; color:var(--accent-green); text-transform:uppercase; font-weight:700; margin-bottom:8px;">🚐 Caregiver Dispatch & Shift Assignment (EVV)</div>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                            <select id="caregiver-selector" onchange="assignCaregiver()" style="background:#0f172a; color:var(--text-main); border:1px solid var(--border); padding:7px 10px; border-radius:6px; flex:1;">
+                                <option value="Sarah Jenkins, CNA">Sarah Jenkins, CNA</option>
+                            </select>
+                            <select id="shift-day-selector" onchange="assignCaregiver()" style="background:#0f172a; color:var(--text-main); border:1px solid var(--border); padding:7px 8px; border-radius:6px;">
+                                <option value="Mon">Monday</option>
+                                <option value="Tue">Tuesday</option>
+                                <option value="Wed">Wednesday</option>
+                                <option value="Thu">Thursday</option>
+                                <option value="Fri">Friday</option>
+                                <option value="Sat">Saturday</option>
+                                <option value="Sun">Sunday</option>
+                            </select>
+                            <input type="time" id="shift-start-time" value="08:30" step="1800" onchange="assignCaregiver()" style="background:#0f172a; color:var(--text-main); border:1px solid var(--border); padding:6px 8px; border-radius:6px; width:110px; margin:0;">
+                            <span style="color:var(--text-muted); font-size:0.8rem;">to</span>
+                            <input type="time" id="shift-end-time" value="10:00" step="1800" onchange="assignCaregiver()" style="background:#0f172a; color:var(--text-main); border:1px solid var(--border); padding:6px 8px; border-radius:6px; width:110px; margin:0;">
+                            <label style="font-size:0.76rem; color:var(--text-muted); display:flex; align-items:center; gap:4px; cursor:pointer;">
+                                <input type="checkbox" id="repeat-weekly-toggle"> 🔁 Repeat Across Worker's Available Days
+                            </label>
+                            <button class="btn btn-outline" style="padding:6px 10px; font-size:0.78rem; border-color:var(--accent-blue); color:var(--accent-blue);" onclick="addScheduleSlot()">📅 + Add Appointment to Schedule</button>
+                            <button class="btn btn-green" style="padding:7px 12px; font-size:0.8rem;" onclick="dispatchToEdge()">📲 Dispatch to Tab 2</button>
+                        </div>
+                    </div>
+
+                    <!-- Clean Visual Summary of Extracted Care Plan -->
+                    <div id="rulebook-visual" class="visual-box"></div>
+
+                    <!-- Collapsible Raw JSON Drawer for Technical Judges -->
+                    <details class="json-drawer">
+                        <summary>🔍 Inspect Raw Structured JSON Schema Output (Synced to Edge Device)</summary>
+                        <pre id="rulebook-json">Awaiting Care Plan ingestion...</pre>
+                    </details>
+                </div>
+            </div>
+
+            <!-- LIVE DYNAMIC CARE PLAN & EVV MASTER DOCUMENT -->
+            <div class="card" style="border-color:var(--accent-blue);">
+                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+                    <h3 style="margin:0; border:none; padding:0;">📋 Live Dynamic Care Plan & EVV Clinical Chart (Real-Time Sync)</h3>
+                    <button class="btn btn-outline" style="font-size:0.78rem; padding:5px 12px;" onclick="window.print()">🖨️ Print / Export Official Chart PDF</button>
+                </div>
+                <div id="tab1-pendant-feed" style="background:#0f172a; border:1px dashed var(--accent-blue); border-radius:8px; padding:10px 14px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:0.82rem;">
+                    <div><strong>🔘 Patient Wearable Voice Pendant (Live Edge Triage Feed):</strong> <span id="tab1-pendant-status" style="color:var(--text-muted);">Standby — Listening for patient voice activation on Tab 2</span></div>
+                    <span id="tab1-pendant-badge" class="badge badge-cloud">📡 Pendant Online</span>
+                </div>
+                <div id="live-clinical-document" style="background:#020617; border:1px solid var(--border); border-radius:8px; padding:20px;">
+                    Loading live clinical document...
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>3. Supervising RN Longitudinal Clinical Deterioration Alert (7-Day Synthesis)</h3>
+                <div id="rn-alert-box" style="padding:14px; border-radius:6px; background:#020617; border:1px solid var(--border); color:var(--text-muted);">
+                    No offline caregiver shift synced yet. Complete a visit in Tab 2 and sync back to Cloud Range to trigger 7-day trend synthesis.
+                </div>
+            </div>
+
+            <!-- 4. WEEKLY CAREGIVER AVAILABILITY & DISPATCH ORGANIZATIONAL BOARD -->
+            <div class="card" style="border-color:var(--accent-green);">
+                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
+                    <h3 style="margin:0; border:none; padding:0; color:var(--accent-green);">🗓️ Agency Weekly Caregiver Availability & Multi-Shift Dispatch Board</h3>
+                    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                        <label style="font-size:0.78rem; color:var(--accent-blue); font-weight:600; display:flex; align-items:center; gap:5px; cursor:pointer;">
+                            <input type="checkbox" id="matrix-repeat-toggle"> 🔁 Auto-Book Across Worker's Available Days
+                        </label>
+                        <span style="font-size:0.76rem; color:var(--text-muted);">Click any booked badge to <strong>Edit Time / Transfer Worker</strong></span>
+                    </div>
+                </div>
+
+                <!-- Dynamic Caregiver Onboarding & Sub-Key Minting Form -->
+                <div class="visual-box" style="margin-bottom:14px; border-color:var(--accent-green);">
+                    <div style="font-size:0.78rem; color:var(--accent-green); text-transform:uppercase; font-weight:700; margin-bottom:8px;">👩‍⚕️ Dynamic Caregiver Roster — Add Worker & Mint Scoped Sub-Key (CG-XXXX)</div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                        <input type="text" id="new-cg-name" placeholder="Worker Name (e.g. Hannah Abbott)" style="width:190px; margin:0; padding:6px 10px; font-size:0.8rem;">
+                        <select id="new-cg-role" style="background:#0f172a; color:var(--text-main); border:1px solid var(--border); padding:6px 8px; border-radius:6px; font-size:0.8rem;">
+                            <option value="CNA">CNA (Certified Nursing Asst)</option>
+                            <option value="HHA">HHA (Home Health Aide)</option>
+                            <option value="LPN">LPN (Licensed Practical Nurse)</option>
+                            <option value="RN">RN (Registered Nurse)</option>
+                        </select>
+                        <select id="new-cg-start" style="background:#0f172a; color:var(--text-main); border:1px solid var(--border); padding:6px 8px; border-radius:6px; font-size:0.8rem;">
+                            <option value="07:00">07:00 Start</option>
+                            <option value="08:00" selected>08:00 Start</option>
+                            <option value="09:00">09:00 Start</option>
+                        </select>
+                        <select id="new-cg-end" style="background:#0f172a; color:var(--text-main); border:1px solid var(--border); padding:6px 8px; border-radius:6px; font-size:0.8rem;">
+                            <option value="15:00">15:00 End</option>
+                            <option value="16:00" selected>16:00 End</option>
+                            <option value="17:00">17:00 End</option>
+                        </select>
+                        <div style="display:flex; gap:6px; align-items:center; font-size:0.76rem; background:#0f172a; padding:5px 10px; border-radius:6px; border:1px solid var(--border);">
+                            <label><input type="checkbox" class="new-cg-day" value="Mon" checked> Mon</label>
+                            <label><input type="checkbox" class="new-cg-day" value="Tue" checked> Tue</label>
+                            <label><input type="checkbox" class="new-cg-day" value="Wed" checked> Wed</label>
+                            <label><input type="checkbox" class="new-cg-day" value="Thu"> Thu</label>
+                            <label><input type="checkbox" class="new-cg-day" value="Fri"> Fri</label>
+                        </div>
+                        <button class="btn btn-green" style="padding:6px 12px; font-size:0.8rem;" onclick="addDynamicCaregiver()">➕ Add Caregiver & Mint CG Key</button>
+                    </div>
+                </div>
+                
+                <!-- Inline Shift Edit / Sick-Call Reassignment Editor (Appears when clicking any booked visit) -->
+                <div id="shift-transfer-editor" style="display:none; background:#020617; border:1px solid var(--accent-amber); border-radius:8px; padding:12px 16px; margin-bottom:12px;"></div>
+
+                <div style="overflow-x:auto;">
+                    <table id="caregiver-schedule-matrix">
+                        <thead>
+                            <tr>
+                                <th style="width:18%;">Caregiver / Credentials</th>
+                                <th>Mon</th>
+                                <th>Tue</th>
+                                <th>Wed</th>
+                                <th>Thu</th>
+                                <th>Fri</th>
+                            </tr>
+                        </thead>
+                        <tbody id="caregiver-matrix-body"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 5. MASTER AGENCY DATABASE VAULT: ALL PATIENTS, KEYS & VISIT BACKLOG -->
+            <div class="card" style="border-color:var(--accent-amber);">
+                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+                    <h3 style="margin:0; border:none; padding:0; color:var(--accent-amber);">🔐 Master Agency Firestore Vault — All Patients, Keys & Multi-Visit Backlog</h3>
+                    <button class="btn btn-outline" style="font-size:0.76rem; padding:4px 10px; color:var(--accent-red); border-color:var(--accent-red);" onclick="deleteActivePatient()">🗑️ Delete Selected Patient</button>
+                </div>
+                <div id="agency-master-vault">Loading Firestore patient vault...</div>
+            </div>
+        </div>
+
+        <!-- TAB 2: RURAL FIELD CAREGIVER (EDGE NANO) -->
+        <div id="tab-2" class="tab-pane">
+            <!-- Caregiver Cryptographic Sub-Key Sign-In Bar -->
+            <div class="card" style="padding:14px 18px; margin-bottom:14px; border-color:var(--accent-green); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span style="font-size:0.85rem; font-weight:700; color:var(--accent-green);">🔐 Caregiver Device Key Sign-In:</span>
+                    <input type="text" id="cg-key-login-input" placeholder="Paste Minted Caregiver Key (CG-XXXX)..." style="width:240px; margin:0; padding:6px 10px; font-size:0.82rem;">
+                    <button class="btn btn-green" style="padding:6px 14px; font-size:0.8rem;" onclick="authenticateKey('caregiver')">🔓 Sign In & Unlock</button>
+                    <button class="btn btn-outline" style="padding:6px 10px; font-size:0.78rem;" onclick="autoFillKey('caregiver')">⚡ Demo Auto-Fill Key</button>
+                    <button class="btn btn-outline" style="padding:6px 10px; font-size:0.78rem; color:var(--text-muted);" onclick="lockPortal('caregiver')">🔒 Sign Out / Preview Gate</button>
+                </div>
+                <span id="cg-auth-status" class="badge badge-edge">✅ Demo Mode Unlocked (Click Sign Out to Preview Lock Gate)</span>
+            </div>
+
+            <!-- Locked Notice (Hidden by default in Demo Mode; shown when clicking Sign Out) -->
+            <div id="tab2-locked-screen" class="card" style="display:none; text-align:center; padding:48px 20px; border-style:dashed;">
+                <div style="font-size:2rem; margin-bottom:8px;">🔐</div>
+                <h3 style="border:none; margin:0 0 6px 0;">Caregiver Field Device Locked (Zero-Trust HIPAA Gate)</h3>
+                <p style="color:var(--text-muted); font-size:0.88rem; max-width:520px; margin:0 auto;">
+                    Enter a minted <strong>Caregiver Sub-Key (CG-XXXX)</strong> from Tab 1 (or click <strong>⚡ Demo Auto-Fill Key</strong> above) to unlock assigned patient charts, manage weekly 30-min availability blocks, and run offline edge verification.
+                </p>
+            </div>
+
+            <!-- Unlocked Caregiver Workspace (Visible by default for frictionless judge testing) -->
+            <div id="tab2-unlocked-workspace" style="display:block;">
+                <div id="tab2-dispatch-banner" style="background:#020617; border:1px solid var(--accent-blue); padding:10px 16px; border-radius:8px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:0.85rem;">
+                    <div><strong>🚐 Active Dispatched Worker:</strong> <span id="tab2-worker-name" style="color:var(--accent-green);">Sarah Jenkins, CNA</span></div>
+                    <div><strong>👤 Assigned Patient:</strong> <span id="tab2-patient-name" style="color:var(--accent-blue);">--</span></div>
+                    <div><strong>⏱️ Shift Status:</strong> <span id="tab2-shift-status" class="badge badge-warn">In Progress (Unverified)</span></div>
+                </div>
+
+                <!-- SIMULATE PATIENT WEARABLE VOICE PENDANT (EDGE TRIAGE) -->
+                <div class="card" style="padding:14px 18px; margin-bottom:14px; border-color:var(--accent-amber); background:linear-gradient(180deg, rgba(245,158,11,0.07) 0%, rgba(15,23,42,0.95) 100%);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                        <div>
+                            <span style="font-size:0.86rem; font-weight:700; color:var(--accent-amber);">🔘 Simulate Patient Wearable Voice Pendant (Screen-Free Edge AI Triage)</span>
+                            <div style="font-size:0.76rem; color:var(--text-muted);">Routes non-emergency requests into the Caregiver Pre-Clock-Out Checklist or escalates acute red-flags to the Supervising RN</div>
+                        </div>
+                        <span id="pendant-triage-badge" class="badge badge-warn">🎙️ Voice Pendant Standby</span>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+                        <button id="btn-pendant-mic" class="btn btn-amber" style="padding:7px 14px; font-size:0.8rem;" onclick="startPendantVoiceCapture()">🎙️ Hold / Click to Speak (Patient Pendant)</button>
+                        <input type="text" id="pendant-voice-input" placeholder="Speak via mic or type patient voice transmission..." style="flex:1; min-width:240px; margin:0; padding:7px 10px; font-size:0.82rem; background:#020617;">
+                        <button class="btn btn-green" style="padding:7px 14px; font-size:0.8rem;" onclick="runPendantEdgeTriage()">⚡ Triage Voice Input</button>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                        <span style="font-size:0.74rem; color:var(--text-muted); font-weight:700; text-transform:uppercase;">1-Click Demo Presets:</span>
+                        <button class="btn btn-outline" style="padding:5px 10px; font-size:0.75rem; border-color:var(--accent-blue); color:var(--accent-blue);" onclick="triggerPendantPreset('routine')">
+                            💧 Preset A (Non-Emergency): "Ankles feel swollen & need fresh water by recliner"
+                        </button>
+                        <button class="btn btn-outline" style="padding:5px 10px; font-size:0.75rem; border-color:var(--accent-red); color:var(--accent-red);" onclick="triggerPendantPreset('acute')">
+                            🚨 Preset B (Acute Escalation): "I feel dizzy standing up & my chest feels tight"
+                        </button>
+                    </div>
+                    <div id="pendant-triage-output" style="display:none; margin-top:10px; padding:10px 12px; border-radius:6px; background:#020617; border:1px solid var(--border); font-size:0.82rem;"></div>
+                </div>
+
+                <!-- Collapsible Sub-Tab 2.1: Caregiver 30-Min Block Availability & Assigned Shifts Drawer -->
+                <details class="card" style="padding:12px 18px; margin-bottom:14px; border-color:var(--accent-blue); cursor:pointer;">
+                    <summary style="font-size:0.88rem; font-weight:700; color:var(--accent-blue); outline:none; user-select:none; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <span>🗓️ Tab 2.1: Worker Weekly Availability & Dispatched Shifts (Click to Expand / Edit Hours)</span>
+                        <span id="tab21-total-hours-badge" class="badge badge-edge" style="font-size:0.78rem;">⏱️ Total Hours Logged: 0.00 hrs (0 Shifts)</span>
+                    </summary>
+                    <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border); cursor:default;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                <span style="font-size:0.82rem; font-weight:600;">Select Caregiver Profile:</span>
+                                <select id="tab2-worker-avail-select" onchange="renderWorkerAvailabilityControls()" style="background:#0f172a; color:var(--text-main); border:1px solid var(--border); padding:6px 10px; border-radius:6px; font-size:0.82rem; font-weight:600;">
+                                    <option value="0">Sarah Jenkins, CNA</option>
+                                </select>
+                            </div>
+                            <span style="font-size:0.75rem; color:var(--text-muted);">30-Min Increments • Syncs live to Tab 1 Dispatch Board</span>
+                        </div>
+                        <div id="worker-day-toggles" style="display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:8px;"></div>
+                        <div id="worker-dispatched-shifts-list" style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border); font-size:0.8rem;"></div>
+                    </div>
+                </details>
+
+                <div class="deadzone-bar">
+                    <div>
+                        <strong>🌲 Simulate Rural Dead Zone (Offline Edge Mode)</strong>
+                        <div style="font-size:0.8rem; color:var(--text-muted);">Disables cloud API calls and forces local inference via On-Device Gemini Nano (with deterministic local fallback).</div>
+                    </div>
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:700;">
+                        <input type="checkbox" id="deadzone-toggle" onchange="toggleDeadZone(this.checked)" style="transform:scale(1.3);">
+                        Enable Rural Dead Zone
+                    </label>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <h3>1. Caregiver Shift Log (Voice Dictation / Raw Notes)</h3>
+                        <p style="font-size:0.84rem; color:var(--text-muted); margin-top:0;">Speak or type shift observations. Patient PII is scrubbed on-device before verification.</p>
+
+                        <!-- Federal EVV GPS Geolocation Stamp (21st Century Cures Act Compliance) -->
+                        <div style="padding:10px 12px; border:1px solid var(--accent-green); border-radius:8px; margin-bottom:10px; background:rgba(34,197,94,0.08); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                            <div>
+                                <strong style="font-size:0.82rem; color:var(--accent-green);">📍 Federal EVV Geolocation Stamp (21st Century Cures Act)</strong>
+                                <div id="evv-gps-status" style="font-size:0.76rem; color:var(--text-muted); margin-top:2px;">
+                                    Status: Unverified — Click to lock hardware satellite GPS coordinates (Works 100% Offline)
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-green" id="btn-evv-gps" style="padding:6px 12px; font-size:0.78rem;" onclick="captureEVVLocation()">📍 Verify Site GPS</button>
+                            <input type="hidden" id="evv_lat_lng" value="">
+                            <input type="hidden" id="evv_timestamp" value="">
+                        </div>
+
+                        <!-- Multimodal BP Cuff & Vitals Monitor Photo Scanner -->
+                        <div style="padding:10px 12px; border:1px dashed var(--accent-blue); border-radius:8px; margin-bottom:12px; background:rgba(56,189,248,0.06); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                            <div>
+                                <strong style="font-size:0.82rem; color:var(--accent-blue);">📸 Multimodal BP Monitor & Pulse Oximeter LCD Scanner</strong>
+                                <div id="bp-scan-status" style="font-size:0.76rem; color:var(--text-muted); margin-top:2px;">
+                                    Upload a BP cuff photo (or click Simulate LCD Scan) to auto-extract SYS/DIA/SpO2 into shift log
+                                </div>
+                            </div>
+                            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                <label class="btn" style="padding:6px 12px; font-size:0.78rem; margin:0; cursor:pointer;">
+                                    📷 Upload Cuff Photo
+                                    <input type="file" id="bp-photo-input" accept="image/*" capture="environment" style="display:none;" onchange="scanBloodPressurePhoto(this)">
+                                </label>
+                                <button type="button" class="btn btn-outline" style="padding:6px 10px; font-size:0.75rem; border-color:var(--accent-blue); color:var(--accent-blue);" onclick="simulateBPCuffScan()">⚡ Simulate LCD Scan</button>
+                            </div>
+                        </div>
+
+                        <textarea id="shift-raw-input" rows="6" placeholder="Speak or paste shift observations here..." oninput="runEdgeAudit()"></textarea>
+                        <button class="btn" style="width:100%; justify-content:center;" onclick="runEdgeAudit()">⚡ Run Local Edge Verification & PII Scrub</button>
+
+                        <div id="edge-visual-summary" class="visual-box" style="margin-top:14px;">
+                            <div style="font-size:0.8rem; color:var(--text-muted);">Run local edge verification to view PII-scrubbed clinical telemetry...</div>
+                        </div>
+
+                        <details class="json-drawer">
+                            <summary>🔍 Inspect Raw Local Edge JSON Payload (Zero-Cloud PII Scrubbed)</summary>
+                            <pre id="edge-parsed-json">Run edge verification to inspect local payload...</pre>
+                        </details>
+                    </div>
+
+                    <div class="card">
+                        <h3>2. Deterministic Pre-Clock-Out Verification Trail</h3>
+                        <div id="audit-status-banner" style="margin-bottom:10px;"></div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width:42%;">Plan of Care Rule & Note</th>
+                                    <th style="width:28%;">Action / Override</th>
+                                    <th style="width:30%;">Variance / Audit</th>
+                                </tr>
+                            </thead>
+                            <tbody id="audit-table-body">
+                                <tr><td colspan="3" style="color:var(--text-muted);">Waiting for caregiver shift verification...</td></tr>
+                            </tbody>
+                        </table>
+
+                        <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
+                            <button id="btn-clock-out" class="btn btn-green" disabled onclick="completeClockOut()">🔒 Complete Visit & Clock Out</button>
+                            <button id="btn-cloud-sync" class="btn btn-amber" disabled onclick="syncShiftToCloud()">📡 Back in Cell Range — Sync to Cloud</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Collapsible Sub-Tab 2.2: Caregiver Completed Shift Logs & Payroll Hours Ledger -->
+                <details class="card" style="padding:14px 18px; margin-top:16px; border-color:var(--accent-green); cursor:pointer;" open>
+                    <summary style="font-size:0.9rem; font-weight:700; color:var(--accent-green); outline:none; user-select:none; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <span>📂 Tab 2.2: Completed Shift Logs & Verified Timesheet Ledger (Click to Expand / Shrink)</span>
+                        <span id="tab22-summary-badge" class="badge badge-cloud" style="font-size:0.78rem;">0 Completed Visits • 0.00 Verified Hrs</span>
+                    </summary>
+                    <div id="worker-completed-logs-container" style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border); cursor:default;">
+                        <div style="color:var(--text-muted); font-size:0.84rem;">No completed shifts logged yet. Complete & sign a visit above to log hours.</div>
+                    </div>
+                </details>
+            </div>
+        </div>
+
+        <!-- TAB 3: FAMILY PEACE-OF-MIND PORTAL -->
+        <div id="tab-3" class="tab-pane">
+            <!-- Family Viewer Cryptographic Key Sign-In Bar -->
+            <div class="card" style="padding:14px 18px; margin-bottom:14px; border-color:var(--accent-amber); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span style="font-size:0.85rem; font-weight:700; color:var(--accent-amber);">🔐 Family Portal Read-Only Key Sign-In:</span>
+                    <input type="text" id="fam-key-login-input" placeholder="Paste Family Viewer Key (FAM-XXXX)..." style="width:240px; margin:0; padding:6px 10px; font-size:0.82rem;">
+                    <button class="btn btn-amber" style="padding:6px 14px; font-size:0.8rem;" onclick="authenticateKey('family')">🔓 Unlock Family Portal</button>
+                    <button class="btn btn-outline" style="padding:6px 10px; font-size:0.78rem;" onclick="autoFillKey('family')">⚡ Demo Auto-Fill Key</button>
+                    <button class="btn btn-outline" style="padding:6px 10px; font-size:0.78rem; color:var(--text-muted);" onclick="lockPortal('family')">🔒 Sign Out / Preview Gate</button>
+                </div>
+                <span id="fam-auth-status" class="badge badge-edge">✅ Demo Mode Unlocked (Click Sign Out to Preview Lock Gate)</span>
+            </div>
+
+            <div id="tab3-locked-screen" class="card" style="display:none; text-align:center; padding:48px 20px; border-style:dashed;">
+                <div style="font-size:2rem; margin-bottom:8px;">💛</div>
+                <h3 style="border:none; margin:0 0 6px 0;">Out-of-State Family Portal Locked</h3>
+                <p style="color:var(--text-muted); font-size:0.88rem; max-width:520px; margin:0 auto;">
+                    Enter your <strong>Read-Only Family Key (FAM-XXXX)</strong> (or click <strong>⚡ Demo Auto-Fill Key</strong> above) to view your loved one's daily care verification and longitudinal vital log.
+                </p>
+            </div>
+
+            <div id="tab3-unlocked-workspace" style="display:block;">
+                <div class="card">
+                    <h3>💛 Out-of-State Family Peace-of-Mind Daily Card</h3>
+                    <p style="font-size:0.85rem; color:var(--text-muted);">Synthesized by Cloud Gemini from PII-scrubbed caregiver logs. Reassuring, plain-English updates without alarming billing codes.</p>
+                    <div id="family-card-content" style="padding:20px; background:#020617; border-radius:8px; border:1px solid var(--border); font-size:1.05rem;">
+                        Awaiting today's shift sync from rural caregiver...
+                    </div>
+                    <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                        <input type="text" id="family-feedback-input" placeholder="Send a thank-you note or non-urgent question to the care team (e.g. 'Thank you Elena! Please check if Mom needs groceries')..." style="flex:1; min-width:240px; margin:0; padding:8px 12px; font-size:0.84rem; background:#020617;">
+                        <button class="btn btn-amber" style="padding:8px 14px; font-size:0.82rem;" onclick="sendFamilyCareTeamMessage()">💌 Send Note to Care Team</button>
+                    </div>
+                    <div id="family-feedback-status" style="display:none; margin-top:8px; font-size:0.8rem; color:var(--accent-green);"></div>
+                </div>
+
+                <div class="card">
+                    <h3>7-Day Longitudinal Vital Sign & Visit Log</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Visit / Day</th>
+                                <th>Morning Weight (lbs)</th>
+                                <th>Blood Pressure</th>
+                                <th>Verification Status</th>
+                                <th>Shift Summary</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body">
+                            <tr><td colspan="5" style="color:var(--text-muted);">Sync shift to view updated trend...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- OFFICIAL FIREBASE AI LOGIC + APP CHECK RUNTIME INTEGRATION (#BuildHybridAI 2026) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+        import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app-check.js";
+        import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-ai.js";
+        import { getFirestore } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+        // Safe public evaluation config (No production secrets committed per Section 6 rules)
+        const firebaseConfig = {
+            apiKey: "AIzaSyD-VitalsEdge-Hackathon-Eval-Key",
+            authDomain: "vitalsedge.firebaseapp.com",
+            projectId: "vitalsedge",
+            storageBucket: "vitalsedge.firebasestorage.app",
+            messagingSenderId: "104928374910",
+            appId: "1:104928374910:web:8f9a2b3c4d5e6f7a"
+        };
+
+        try {
+            // 1. Enable Firebase App Check Debug Token (Required by Section 6)
+            self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+            const app = initializeApp(firebaseConfig);
+            const appCheck = initializeAppCheck(app, {
+                provider: new ReCaptchaEnterpriseProvider("6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"),
+                isTokenAutoRefreshEnabled: true
+            });
+
+            // 2. Initialize Firebase AI Logic with Hybrid On-Device (Gemini Nano 4) + Cloud Fallback
+            const ai = getAI(app, { backend: new GoogleAIBackend() });
+            const hybridModel = getGenerativeModel(ai, {
+                mode: "PREFER_ON_DEVICE",
+                model: "gemini-2.5-flash"
+            });
+
+            // Expose to VitalsEdge Hybrid Engine for runtime execution on Tab 1, Tab 2 & Pendant Triage
+            window.firebaseAI = {
+                app,
+                appCheck,
+                ai,
+                hybridModel,
+                db: getFirestore(app),
+                runHybridInference: async (promptText) => {
+                    const result = await hybridModel.generateContent(promptText);
+                    return result.response.text();
+                }
+            };
+            console.log("✅ Firebase AI Logic (PREFER_ON_DEVICE) + App Check Debug Token initialized.");
+        } catch (err) {
+            console.info("ℹ️ Firebase AI Logic initialized in local evaluation mode:", err.message);
+        }
+    </script>
+
+    <script src="/static/js/hybrid_engine.js"></script>
+    <!-- 10-SECOND VIDEO COLD-OPEN HOOK OVERLAY (Press Option + P to toggle) -->
+    <div id="video-pitch-overlay" onclick="this.style.display='none'" style="display:none; position:fixed; inset:0; z-index:9999; background:radial-gradient(circle at top, #172033 0%, #020617 100%); color:#f8fafc; padding:36px 24px; cursor:pointer; flex-direction:column; justify-content:center; align-items:center; text-align:center;">
+        <div style="max-width:960px;">
+            <img src="/static/logo.jpg" alt="VitalsEdge Logo" style="height:170px; border-radius:14px; margin-bottom:12px; border:1px solid rgba(56,189,248,0.35); box-shadow:0 12px 35px rgba(0,0,0,0.6);">
+            <div><span class="badge badge-cloud" style="font-size:0.85rem; padding:5px 14px; margin-bottom:12px;">GOOGLE #BUILDHYBRIDAI 2026 • WEB / CHROME TRACK</span></div>
+            <h1 style="font-size:2.6rem; margin:0 0 8px 0; color:#38bdf8; letter-spacing:-0.02em;">VitalsEdge.ai</h1>
+            <p style="font-size:1.2rem; color:#94a3b8; margin:0 0 28px 0;">Zero-Trust Hybrid Cloud-to-Edge Clinical Compliance & EVV Handoff Engine</p>
+            <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:20px; text-align:left;">
+                <div style="background:#0f172a; border:1px solid #ef4444; border-radius:12px; padding:18px;">
+                    <div style="font-size:1.85rem; font-weight:800; color:#ef4444;">20%+ Rural US</div>
+                    <div style="font-size:0.95rem; color:#f8fafc; font-weight:600; margin-top:4px;">Cellular Dead Zones</div>
+                    <div style="font-size:0.82rem; color:#94a3b8; margin-top:6px;">Cloud-only home health apps fail in rural counties, forcing caregivers onto unverified paper notes.</div>
+                </div>
+                <div style="background:#0f172a; border:1px solid #f59e0b; border-radius:12px; padding:18px;">
+                    <div style="font-size:1.85rem; font-weight:800; color:#f59e0b;">Zero-Cloud PII</div>
+                    <div style="font-size:0.95rem; color:#f8fafc; font-weight:600; margin-top:4px;">On-Device Gemini Nano 4</div>
+                    <div style="font-size:0.82rem; color:#94a3b8; margin-top:6px;">Scrubs patient names & rural addresses 100% locally via Firebase AI Logic (PREFER_ON_DEVICE) + App Check.</div>
+                </div>
+                <div style="background:#0f172a; border:1px solid #22c55e; border-radius:12px; padding:18px;">
+                    <div style="font-size:1.85rem; font-weight:800; color:#22c55e;">Full EVV Loop</div>
+                    <div style="font-size:0.95rem; color:#f8fafc; font-weight:600; margin-top:4px;">Dispatch → Edge → Family</div>
+                    <div style="font-size:0.82rem; color:#94a3b8; margin-top:6px;">Offline hardware GPS stamp, multimodal BP LCD vision, voice pendant triage & 7-day readmission risk.</div>
+                </div>
+            </div>
+            <div style="margin-top:26px; font-size:0.85rem; color:#64748b;">Click anywhere to enter live VitalsEdge.ai Command Center →</div>
+        </div>
+    </div>
+
+    <!-- FULL-SCREEN LOGO OUTRO OVERLAY FOR LAST 4 SECONDS OF VIDEO (Press Option + O to toggle) -->
+    <div id="video-outro-overlay" onclick="this.style.display='none'" style="display:none; position:fixed; inset:0; z-index:9999; background:#141c2b; color:#f8fafc; cursor:pointer; flex-direction:column; justify-content:center; align-items:center; text-align:center;">
+        <img src="/static/logo.jpg" alt="VitalsEdge Healthcare System" style="max-height:68vh; max-width:85vw; border-radius:16px; box-shadow:0 20px 60px rgba(0,0,0,0.65);">
+        <div style="margin-top:22px; font-size:1.35rem; font-weight:700; color:#38bdf8; letter-spacing:0.04em;">https://vitalsedge.ai</div>
+        <div style="margin-top:6px; font-size:0.9rem; color:#94a3b8;">Built with Firebase AI Logic (Gemini Nano 4 • PREFER_ON_DEVICE) • App Check • Cloud Firestore • Vertex AI</div>
+    </div>
+
+    <script>
+        window.addEventListener('keydown', (e) => {
+            if (e.altKey && e.code === 'KeyP') {
+                const el = document.getElementById('video-pitch-overlay');
+                el.style.display = el.style.display === 'none' ? 'flex' : 'none';
+            }
+            if (e.altKey && e.code === 'KeyO') {
+                const el = document.getElementById('video-outro-overlay');
+                el.style.display = el.style.display === 'none' ? 'flex' : 'none';
+            }
+        });
+    </script>
+</body>
+</html>
