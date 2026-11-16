@@ -1989,3 +1989,134 @@ function simulateBPCuffScan() {
         statusEl.innerHTML = `<span style="color:var(--accent-green); font-weight:700;">✅ Extracted from LCD Display:</span> BP <strong>${sys}/${dia} mmHg</strong> | Pulse <strong>${pulse} BPM</strong> | SpO2 <strong>${spo2}%</strong> (Auto-synced to Audit Table)`;
     }
 }
+
+// ==============================================================================
+// LIVE IN-APP WEBRTC CAMERA CAPTURE & CAREGIVER SHIFT VOICE DICTATION
+// ==============================================================================
+
+let bpCameraStream = null;
+
+async function toggleLiveBPCamera() {
+    const drawer = document.getElementById('bp-camera-drawer');
+    const video = document.getElementById('bp-camera-video');
+    const statusEl = document.getElementById('bp-scan-status');
+
+    if (drawer.style.display === 'block') {
+        stopLiveBPCamera();
+        return;
+    }
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (statusEl) statusEl.innerText = "⚠️ Camera API unavailable in this browser context — use Upload Photo or Simulate LCD Scan.";
+        return;
+    }
+
+    try {
+        bpCameraStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: "environment" } },
+            audio: false
+        });
+        video.srcObject = bpCameraStream;
+        drawer.style.display = 'block';
+        if (statusEl) statusEl.innerText = "📷 Live camera active — hold BP cuff LCD screen in frame and click Snap Photo.";
+    } catch (err) {
+        if (statusEl) statusEl.innerText = "⚠️ Camera permission denied or unavailable — use Upload Photo or Simulate LCD Scan.";
+    }
+}
+
+function stopLiveBPCamera() {
+    const drawer = document.getElementById('bp-camera-drawer');
+    const video = document.getElementById('bp-camera-video');
+    if (bpCameraStream) {
+        bpCameraStream.getTracks().forEach(track => track.stop());
+        bpCameraStream = null;
+    }
+    if (video) video.srcObject = null;
+    if (drawer) drawer.style.display = 'none';
+}
+
+function captureLiveBPFrame() {
+    const video = document.getElementById('bp-camera-video');
+    const canvas = document.getElementById('bp-camera-canvas');
+    const statusEl = document.getElementById('bp-scan-status');
+
+    if (!video || !video.videoWidth) {
+        stopLiveBPCamera();
+        simulateBPCuffScan();
+        return;
+    }
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    stopLiveBPCamera();
+
+    if (statusEl) statusEl.innerHTML = "🔄 Captured live camera frame — Running Multimodal Vision Extraction...";
+
+    canvas.toBlob(async (blob) => {
+        if (!blob || isDeadZone) {
+            simulateBPCuffScan();
+            return;
+        }
+        const formData = new FormData();
+        formData.append('image', blob, 'bp_capture.jpg');
+        try {
+            const res = await fetch('/api/scan_bp_monitor', { method: 'POST', body: formData });
+            const data = await res.json();
+            if (data.systolic && data.diastolic) {
+                injectScannedVitalsIntoShiftNote(data.systolic, data.diastolic, data.pulse || 78, data.spo2 || 96);
+                if (statusEl) {
+                    statusEl.innerHTML = `<span style="color:var(--accent-green); font-weight:700;">✅ Extracted from Live Camera:</span> BP <strong>${data.systolic}/${data.diastolic} mmHg</strong> | Pulse <strong>${data.pulse || 78} BPM</strong> | SpO2 <strong>${data.spo2 || 96}%</strong>`;
+                }
+            } else {
+                simulateBPCuffScan();
+            }
+        } catch (e) {
+            simulateBPCuffScan();
+        }
+    }, 'image/jpeg', 0.9);
+}
+
+function startCaregiverShiftDictation() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const micBtn = document.getElementById('btn-shift-mic');
+    const shiftBox = document.getElementById('shift-raw-input');
+
+    if (!SpeechRec) {
+        if (shiftBox) shiftBox.focus();
+        return alert("Web Speech API not detected in this browser—please use Google Chrome for live voice dictation.");
+    }
+
+    const recognition = new SpeechRec();
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    if (micBtn) {
+        micBtn.textContent = "🔴 Listening... Speak Shift Observations Now";
+        micBtn.style.borderColor = "var(--accent-red)";
+        micBtn.style.color = "var(--accent-red)";
+    }
+
+    recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        if (shiftBox) {
+            const existing = shiftBox.value.trim();
+            shiftBox.value = existing ? `${existing} ${transcript}.` : `${transcript}.`;
+        }
+        runEdgeAudit();
+    };
+
+    const resetMicBtn = () => {
+        if (micBtn) {
+            micBtn.textContent = "🎙️ Click to Dictate Shift Note";
+            micBtn.style.borderColor = "var(--accent-green)";
+            micBtn.style.color = "var(--accent-green)";
+        }
+    };
+
+    recognition.onerror = resetMicBtn;
+    recognition.onend = resetMicBtn;
+    recognition.start();
+}

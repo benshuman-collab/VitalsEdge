@@ -14,7 +14,7 @@ For immediate hackathon evaluation at **[https://vitalsedge.ai](https://vitalsed
 
 ## 🚨 The Problem: Rural Cellular Dead Zones, EVV Billing Denials & 30-Day Readmissions
 
-In rural home healthcare (such as Waupaca County, Wisconsin), field caregivers (CNAs, HHAs, LPNs) routinely travel into cellular dead zones where cloud-only Electronic Visit Verification (EVV) apps fail. As a result:
+In rural home healthcare, field caregivers (CNAs, HHAs, LPNs) routinely travel into cellular dead zones where cloud-only Electronic Visit Verification (EVV) apps fail. As a result:
 1. **Unverified Visits & Medicaid Denials:** Caregivers scribble notes on paper, miss federal 21st Century Cures Act GPS/timestamp site-visit verification stamps, and forget mandatory Plan of Care (CMS-485) tasks, leading to costly EVV billing audits and claim denials.
 2. **HIPAA PII Exposure:** Raw shift dictations containing patient names and rural street addresses are transmitted to cloud LLMs without local on-device scrubbing.
 3. **Preventable Hospital Readmissions:** Early signs of clinical deterioration (such as a +2.5 lb 48-hour fluid weight gain or creeping blood pressure in Congestive Heart Failure patients) are buried in unstructured text until the patient is readmitted to the ER.
@@ -65,7 +65,7 @@ To run local **Gemini Nano** on-device inference directly inside desktop Chrome:
 
 ### 2. Clone & Set Up Virtual Environment
 ```bash
-git clone [https://github.com/ben-shuman/VitalsEdge.git](https://github.com/ben-shuman/VitalsEdge.git)
+git clone [https://github.com/benshuman-collab/VitalsEdge.git](https://github.com/benshuman-collab/VitalsEdge.git)
 cd VitalsEdge
 python3 -m venv venv
 source venv/bin/activate

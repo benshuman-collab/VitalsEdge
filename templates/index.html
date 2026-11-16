@@ -465,26 +465,44 @@
                             <input type="hidden" id="evv_timestamp" value="">
                         </div>
 
-                        <!-- Multimodal BP Cuff & Vitals Monitor Photo Scanner -->
-                        <div style="padding:10px 12px; border:1px dashed var(--accent-blue); border-radius:8px; margin-bottom:12px; background:rgba(56,189,248,0.06); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                            <div>
-                                <strong style="font-size:0.82rem; color:var(--accent-blue);">📸 Multimodal BP Monitor & Pulse Oximeter LCD Scanner</strong>
-                                <div id="bp-scan-status" style="font-size:0.76rem; color:var(--text-muted); margin-top:2px;">
-                                    Upload a BP cuff photo (or click Simulate LCD Scan) to auto-extract SYS/DIA/SpO2 into shift log
+                        <!-- Multimodal BP Cuff & Vitals Monitor Photo Scanner (Live Camera + Upload + Simulator) -->
+                        <div style="padding:10px 12px; border:1px dashed var(--accent-blue); border-radius:8px; margin-bottom:12px; background:rgba(56,189,248,0.06);">
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                                <div>
+                                    <strong style="font-size:0.82rem; color:var(--accent-blue);">📸 Multimodal BP Monitor & Pulse Oximeter LCD Scanner</strong>
+                                    <div id="bp-scan-status" style="font-size:0.76rem; color:var(--text-muted); margin-top:2px;">
+                                        Use live device camera, upload a photo, or click Simulate LCD Scan to auto-extract SYS/DIA/SpO2
+                                    </div>
+                                </div>
+                                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                    <button type="button" class="btn" id="btn-live-camera" style="padding:6px 10px; font-size:0.76rem;" onclick="toggleLiveBPCamera()">📸 Open Live Camera</button>
+                                    <label class="btn btn-outline" style="padding:6px 10px; font-size:0.76rem; margin:0; cursor:pointer;">
+                                        📂 Upload Photo
+                                        <input type="file" id="bp-photo-input" accept="image/*" capture="environment" style="display:none;" onchange="scanBloodPressurePhoto(this)">
+                                    </label>
+                                    <button type="button" class="btn btn-outline" style="padding:6px 10px; font-size:0.75rem; border-color:var(--accent-blue); color:var(--accent-blue);" onclick="simulateBPCuffScan()">⚡ Simulate LCD Scan</button>
                                 </div>
                             </div>
-                            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                                <label class="btn" style="padding:6px 12px; font-size:0.78rem; margin:0; cursor:pointer;">
-                                    📷 Upload Cuff Photo
-                                    <input type="file" id="bp-photo-input" accept="image/*" capture="environment" style="display:none;" onchange="scanBloodPressurePhoto(this)">
-                                </label>
-                                <button type="button" class="btn btn-outline" style="padding:6px 10px; font-size:0.75rem; border-color:var(--accent-blue); color:var(--accent-blue);" onclick="simulateBPCuffScan()">⚡ Simulate LCD Scan</button>
+
+                            <!-- Collapsible Live WebRTC Camera Viewfinder -->
+                            <div id="bp-camera-drawer" style="display:none; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border); text-align:center;">
+                                <video id="bp-camera-video" autoplay playsinline style="width:100%; max-width:360px; border-radius:8px; border:1px solid var(--accent-blue); background:#020617;"></video>
+                                <canvas id="bp-camera-canvas" style="display:none;"></canvas>
+                                <div style="margin-top:8px; display:flex; justify-content:center; gap:8px;">
+                                    <button type="button" class="btn btn-green" style="padding:6px 14px; font-size:0.78rem;" onclick="captureLiveBPFrame()">🟢 Snap Photo & Extract Vitals</button>
+                                    <button type="button" class="btn btn-outline" style="padding:6px 12px; font-size:0.78rem; color:var(--accent-red); border-color:var(--accent-red);" onclick="stopLiveBPCamera()">✕ Close Camera</button>
+                                </div>
                             </div>
                         </div>
 
-                        <textarea id="shift-raw-input" rows="6" placeholder="Speak or paste shift observations here..." oninput="runEdgeAudit()"></textarea>
-                        <button class="btn" style="width:100%; justify-content:center;" onclick="runEdgeAudit()">⚡ Run Local Edge Verification & PII Scrub</button>
+                        <!-- Live Voice Dictation Bar for Caregiver Shift Notes -->
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
+                            <span style="font-size:0.76rem; color:var(--text-muted); font-weight:600;">🎙️ Hands-Free Shift Note Entry (On-Device Web Speech API):</span>
+                            <button type="button" id="btn-shift-mic" class="btn btn-outline" style="padding:4px 10px; font-size:0.75rem; border-color:var(--accent-green); color:var(--accent-green);" onclick="startCaregiverShiftDictation()">🎙️ Click to Dictate Shift Note</button>
+                        </div>
 
+                        <textarea id="shift-raw-input" rows="6" placeholder="Click 'Dictate Shift Note' to speak via microphone, or type/paste shift observations here..." oninput="runEdgeAudit()"></textarea>
+                        <button class="btn" style="width:100%; justify-content:center;" onclick="runEdgeAudit()">⚡ Run Local Edge Verification & PII Scrub</button>
                         <div id="edge-visual-summary" class="visual-box" style="margin-top:14px;">
                             <div style="font-size:0.8rem; color:var(--text-muted);">Run local edge verification to view PII-scrubbed clinical telemetry...</div>
                         </div>
